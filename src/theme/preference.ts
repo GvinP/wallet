@@ -25,6 +25,8 @@ export function writeThemePreference(preference: ThemePreference): void {
  * matches the in-app theme when the user picks dark/light manually.
  */
 export function applyNativeAppearance(preference: ThemePreference): void {
+  // react-native-web has no Appearance.setColorScheme — on web Unistyles alone drives the theme.
+  if (typeof Appearance.setColorScheme !== 'function') return;
   Appearance.setColorScheme(preference === 'system' ? 'unspecified' : preference);
 }
 

@@ -7,15 +7,27 @@ import { shortenAddress } from '@/core/wallet';
 import { biometryIcon } from '@/hooks/useBiometryStatus';
 import { useUnlock } from '@/hooks/useUnlock';
 import { walletStore } from '@/stores';
+import { Button } from '@/ui/Button';
 import { formatCountdown } from '@/ui/copy';
+import { credential, usesPassword } from '@/ui/credential';
 import { Logo } from '@/ui/Logo';
+import { PasswordField } from '@/ui/PasswordField';
 import { Keypad, PinDots } from '@/ui/PinPad';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 
 function LockScreen() {
-  const { biometry, biometricsUsable, promptBiometrics, pin, setPin, error, busy, lockedFor } =
-    useUnlock();
+  const {
+    biometry,
+    biometricsUsable,
+    promptBiometrics,
+    pin,
+    setPin,
+    submit,
+    error,
+    busy,
+    lockedFor,
+  } = useUnlock();
   const lockedOut = lockedFor > 0;
 
   return (
@@ -33,7 +45,20 @@ function LockScreen() {
       </View>
 
       <View style={styles.middle}>
-        <PinDots length={pin.length} error={!!error && pin.length === 0} />
+        {usesPassword ? (
+          <PasswordField
+            label="Password"
+            purpose="current-password"
+            value={pin}
+            onChangeText={setPin}
+            onSubmit={submit}
+            error={!!error}
+            disabled={busy || lockedOut}
+            autoFocus
+          />
+        ) : (
+          <PinDots length={pin.length} error={!!error && pin.length === 0} />
+        )}
         <View style={styles.message}>
           {lockedOut ? (
             <Text variant="small" color="dangerText" align="center">
@@ -45,26 +70,35 @@ function LockScreen() {
             </Text>
           ) : (
             <Text variant="small" color="muted" align="center">
-              Enter your PIN
+              Enter your {credential.noun}
             </Text>
           )}
         </View>
       </View>
 
-      <Keypad
-        value={pin}
-        onChange={setPin}
-        disabled={busy || lockedOut}
-        extraKey={
-          biometricsUsable && biometry
-            ? {
-                icon: biometryIcon(biometry.kind),
-                label: `Unlock with ${biometry.label}`,
-                onPress: promptBiometrics,
-              }
-            : undefined
-        }
-      />
+      {usesPassword ? (
+        <Button
+          title="Unlock"
+          onPress={submit}
+          loading={busy}
+          disabled={lockedOut || pin.length === 0}
+        />
+      ) : (
+        <Keypad
+          value={pin}
+          onChange={setPin}
+          disabled={busy || lockedOut}
+          extraKey={
+            biometricsUsable && biometry
+              ? {
+                  icon: biometryIcon(biometry.kind),
+                  label: `Unlock with ${biometry.label}`,
+                  onPress: promptBiometrics,
+                }
+              : undefined
+          }
+        />
+      )}
       <Pressable
         accessibilityRole="button"
         hitSlop={8}
@@ -72,7 +106,7 @@ function LockScreen() {
         style={styles.forgot}
       >
         <Text variant="label" color="accentText" align="center">
-          Forgot PIN?
+          Forgot {credential.noun}?
         </Text>
       </Pressable>
     </Screen>

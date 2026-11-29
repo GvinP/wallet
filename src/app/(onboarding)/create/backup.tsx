@@ -1,5 +1,4 @@
 import { Redirect, router } from 'expo-router';
-import { usePreventScreenCapture } from 'expo-screen-capture';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
@@ -13,9 +12,10 @@ import { Header } from '@/ui/Header';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { WordGrid } from '@/ui/WordGrid';
+import { useScreenCaptureGuard } from '@/hooks/useScreenCaptureGuard';
 
 export default function BackupScreen() {
-  usePreventScreenCapture();
+  useScreenCaptureGuard();
   const [revealed, setRevealed] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [words] = useState(() =>

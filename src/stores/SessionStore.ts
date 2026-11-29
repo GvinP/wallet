@@ -1,7 +1,7 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 import type { AppStateStatus } from 'react-native';
 
-import type { PinManager, Vault } from '@/core/security';
+import { VaultLockedError, type Authenticator, type Vault } from '@/core/security';
 
 import type { WalletStore } from './WalletStore';
 
@@ -12,8 +12,10 @@ export type SessionStatus = 'booting' | 'onboarding' | 'locked' | 'unlocked';
 
 type Deps = {
   vault: Vault;
-  pinManager: PinManager;
+  pinManager: Authenticator;
   wallet: WalletStore;
+  /** Called on every lock — on web it drops the in-memory vault key. */
+  onLock?: () => void;
   now?: () => number;
 };
 
@@ -23,22 +25,28 @@ export class SessionStore {
   private backgroundedAt: number | null = null;
 
   private readonly vault: Vault;
-  private readonly pinManager: PinManager;
+  private readonly pinManager: Authenticator;
   private readonly wallet: WalletStore;
+  private readonly onLock: () => void;
   private readonly now: () => number;
 
-  constructor({ vault, pinManager, wallet, now = Date.now }: Deps) {
+  constructor({ vault, pinManager, wallet, onLock = () => {}, now = Date.now }: Deps) {
     this.vault = vault;
     this.pinManager = pinManager;
     this.wallet = wallet;
+    this.onLock = onLock;
     this.now = now;
-    makeAutoObservable<this, 'vault' | 'pinManager' | 'wallet' | 'now' | 'resetHooks'>(this, {
-      vault: false,
-      pinManager: false,
-      wallet: false,
-      now: false,
-      resetHooks: false,
-    });
+    makeAutoObservable<this, 'vault' | 'pinManager' | 'wallet' | 'onLock' | 'now' | 'resetHooks'>(
+      this,
+      {
+        vault: false,
+        pinManager: false,
+        wallet: false,
+        onLock: false,
+        now: false,
+        resetHooks: false,
+      },
+    );
   }
 
   /**
@@ -52,8 +60,9 @@ export class SessionStore {
     ]);
 
     if (hasWallet && hasPin) {
-      // e.g. iOS reinstall: Keychain survives, MMKV doesn't.
-      if (!this.wallet.address) this.wallet.setAddress(await this.vault.getAddress());
+      // e.g. iOS reinstall: Keychain survives, MMKV doesn't. On web the vault is
+      // encrypted until unlock, so there the address is restored by unlock() instead.
+      await this.restoreAddress();
       runInAction(() => (this.status = 'locked'));
       return;
     }
@@ -84,12 +93,26 @@ export class SessionStore {
     this.status = 'unlocked';
   }
 
-  unlock() {
+  /** The returned promise settles once a missing address is restored (web: needs the key). */
+  unlock(): Promise<void> {
     if (this.status === 'locked') this.status = 'unlocked';
+    return this.restoreAddress().catch(() => {
+      // Nothing to restore from (e.g. tests without a wallet) — the UI keeps working.
+    });
   }
 
   lock() {
     if (this.status === 'unlocked') this.status = 'locked';
+    this.onLock();
+  }
+
+  private async restoreAddress(): Promise<void> {
+    if (this.wallet.address) return;
+    try {
+      this.wallet.setAddress(await this.vault.getAddress());
+    } catch (error) {
+      if (!(error instanceof VaultLockedError)) throw error;
+    }
   }
 
   /**

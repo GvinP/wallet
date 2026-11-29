@@ -136,3 +136,37 @@ Agreed deviations from / clarifications of the original spec. Newest last.
 - **E2E secret hygiene:** the funded-wallet flow writes nothing to the uploaded artifact (Maestro logs/screenshots/JUnit could contain the typed phrase); only PASSED/FAILED is printed.
 - **Build visibility:** test APKs (dev helpers, test keys, public debug signature) are deleted after E2E (1-day retention as a fallback; `keep_apk` on manual runs keeps one for 3 days). Public APKs come only from `release.yml` on `v*` tags: no dev helpers, signed with the owner's release key from Secrets (re-signed with `apksigner`), checksum published. Guide: `docs/RELEASE.md`.
 - **API keys stay client-side** (owner's decision): free Etherscan/CoinGecko keys are inlined into the APK and therefore public; documented in README/RELEASE.md with the production alternative (own proxy holding the keys).
+
+## Web version
+
+- **Why:** a browser build to practise Playwright on, and as a second portfolio surface.
+  `react-native-web` 0.21 + `@expo/metro-runtime` added with `npx expo install` (owner's request).
+  `web.output: "single"` (SPA).
+- **Password instead of PIN on the web** (owner's decision, MetaMask-style): a 6-digit PIN can't
+  survive offline brute force once IndexedDB is copied. At least 10 characters and a strength
+  meter. PBKDF2-SHA256 600k → non-extractable AES-GCM-256 key in memory only while unlocked.
+  Phrase and seed are stored as AES-GCM ciphertexts in IndexedDB. Full model:
+  [`WEB_SECURITY.md`](WEB_SECURITY.md).
+- **Platform split** instead of `if (Platform.OS)`: `core/security/instances(.web).ts`,
+  `core/crypto/nativePbkdf2.web.ts`, `hooks/useScreenCaptureGuard(.web).ts`,
+  `ui/framing(.web).ts`. The native app is unchanged: same SecureStore keys, same PIN flow.
+  `PinManager` and `WebPasswordManager` share an `Authenticator` interface.
+- **One onboarding screen on the web** ("Create a password" + confirm field + meter) instead of
+  "Create PIN" → "Confirm PIN". No biometrics step: browsers have no device biometrics to bind
+  the vault to. The biometrics row is hidden in Settings.
+- **SessionStore:** `lock()` calls `onLock` (web: drop the key). The address is restored after
+  `unlock()` when it isn't cached, because on the web the seed can't be read before the password.
+- **Sensitive grants:** a consumed grant stays valid for 2 s. React may throw away a first render
+  and run `useState` initializers again (seen on the web while a route's code loads), which used
+  to burn the grant and bounce the user from "Show recovery phrase" back to Settings.
+- **Home tab route renamed `/wallet` → `/home`** (the label is still "Wallet"). With GitHub Pages'
+  base path `/wallet` (the repository name), the router stripped the prefix and redirected forever.
+- **CSP via `<meta>`**, injected by `scripts/web-postbuild.mjs` after `expo export`: the Expo docs
+  don't describe an `index.html` template for `output: "single"`, and Pages can't send headers. The
+  same script writes `404.html` (SPA deep links on Pages) and `.nojekyll`. Base path from
+  `EXPO_BASE_URL` → `experiments.baseUrl` via `app.config.js`.
+- **Deploy:** `.github/workflows/pages.yml`, on `v*` tags and on demand. It runs typecheck, lint
+  and tests, then export and the hardening script, then `actions/deploy-pages`. Free API keys get
+  inlined, the same as in the APK.
+- **Playwright:** no web E2E setup in the repo on purpose. The owner will set it up themselves as
+  a learning project.

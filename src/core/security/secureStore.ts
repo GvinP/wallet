@@ -6,6 +6,8 @@ export interface SecureKeyValueStore {
   get(key: string): Promise<string | null>;
   set(key: string, value: string): Promise<void>;
   delete(key: string): Promise<void>;
+  /** Presence check that never needs to decrypt (the web store implements it). */
+  has?(key: string): Promise<boolean>;
 }
 
 /** All SecureStore keys in one place. Allowed characters: [A-Za-z0-9._-]. */

@@ -19,7 +19,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen
-        name="wallet"
+        name="home"
         options={{ title: 'Wallet', tabBarIcon: ({ color }) => <Wallet color={color} size={22} /> }}
       />
       <Tabs.Screen

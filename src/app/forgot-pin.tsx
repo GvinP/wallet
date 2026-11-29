@@ -8,6 +8,7 @@ import { onboardingDraft, sessionStore } from '@/stores';
 import { Banner } from '@/ui/Banner';
 import { Button } from '@/ui/Button';
 import { Checkbox } from '@/ui/Checkbox';
+import { credential } from '@/ui/credential';
 import { Header } from '@/ui/Header';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
@@ -31,7 +32,7 @@ export default function ForgotPinScreen() {
 
   return (
     <Screen>
-      <Header title="Forgot PIN?" />
+      <Header title={`Forgot ${credential.noun}?`} />
       <View style={styles.center}>
         <View style={styles.icon}>
           <KeyRound size={34} color={theme.colors.accentText} />
@@ -40,9 +41,7 @@ export default function ForgotPinScreen() {
           Restore with your phrase
         </Text>
         <Text color="muted" align="center">
-          {
-            "Your PIN can't be recovered. To get back in, remove the wallet from this device and import it again with your 12 or 24-word recovery phrase. Your funds are safe on the blockchain."
-          }
+          {`Your ${credential.noun} can't be recovered. To get back in, remove the wallet from this device and import it again with your 12 or 24-word recovery phrase. Your funds are safe on the blockchain.`}
         </Text>
       </View>
 

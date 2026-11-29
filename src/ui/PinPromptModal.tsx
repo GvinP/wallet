@@ -5,7 +5,10 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { PIN_LENGTH, pinManager } from '@/core/security';
 
+import { Button } from './Button';
 import { formatCountdown } from './copy';
+import { credential, usesPassword, wrongCredentialText } from './credential';
+import { PasswordField } from './PasswordField';
 import { Keypad, PinDots } from './PinPad';
 import { Text } from './Text';
 
@@ -17,7 +20,7 @@ type PinPromptModalProps = {
   onCancel: () => void;
 };
 
-/** PIN check for sensitive actions (confirming a transfer, showing the phrase, deleting). */
+/** PIN (web: password) check for sensitive actions (confirming a transfer, showing the phrase, deleting). */
 export function PinPromptModal({
   visible,
   title,
@@ -83,13 +86,13 @@ export function PinPromptModal({
       setLockedUntil(result.lockedUntil);
       setError(
         result.status === 'wrong' && result.lockedUntil === null
-          ? `Wrong PIN. ${result.attemptsLeft} ${result.attemptsLeft === 1 ? 'attempt' : 'attempts'} left.`
+          ? wrongCredentialText(result.attemptsLeft)
           : null,
       );
     } catch {
       if (mounted.current) {
         setPin('');
-        setError("Couldn't check the PIN. Please try again.");
+        setError(`Couldn't check the ${credential.noun}. Please try again.`);
       }
     } finally {
       if (mounted.current) setBusy(false);
@@ -99,7 +102,11 @@ export function PinPromptModal({
   const onChange = (value: string) => {
     setError(null);
     setPin(value);
-    if (value.length === PIN_LENGTH) void verify(value);
+    if (!usesPassword && value.length === PIN_LENGTH) void verify(value);
+  };
+
+  const submit = () => {
+    if (pin.length > 0 && !busy) void verify(pin);
   };
 
   const lockedFor = lockedUntil !== null ? Math.max(0, lockedUntil - now) : 0;
@@ -129,7 +136,20 @@ export function PinPromptModal({
           </Text>
         ) : null}
         <View style={styles.middle}>
-          <PinDots length={pin.length} error={!!error && pin.length === 0} />
+          {usesPassword ? (
+            <PasswordField
+              label="Password"
+              purpose="current-password"
+              value={pin}
+              onChangeText={onChange}
+              onSubmit={submit}
+              error={!!error}
+              disabled={busy || lockedFor > 0}
+              autoFocus
+            />
+          ) : (
+            <PinDots length={pin.length} error={!!error && pin.length === 0} />
+          )}
           <View style={styles.message}>
             <Text
               variant="small"
@@ -138,11 +158,20 @@ export function PinPromptModal({
             >
               {lockedFor > 0
                 ? `Too many wrong attempts. Try again in ${formatCountdown(lockedFor)}.`
-                : (error ?? 'Enter your PIN')}
+                : (error ?? `Enter your ${credential.noun}`)}
             </Text>
           </View>
         </View>
-        <Keypad value={pin} onChange={onChange} disabled={busy || lockedFor > 0} />
+        {usesPassword ? (
+          <Button
+            title="Confirm"
+            onPress={submit}
+            loading={busy}
+            disabled={lockedFor > 0 || pin.length === 0}
+          />
+        ) : (
+          <Keypad value={pin} onChange={onChange} disabled={busy || lockedFor > 0} />
+        )}
       </View>
     </Modal>
   );

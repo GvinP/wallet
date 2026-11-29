@@ -194,3 +194,20 @@ Needs `EXPO_PUBLIC_ETHERSCAN_KEY` (see the top of this file) for the full histor
 - [ ] Record the device benchmark numbers (phase 1) in README → Testing
 - [ ] GitHub Actions "CI" is green on the branch
 - [ ] Decide on a LICENSE (the Expo template's MIT notice with Expo's copyright was removed in phase 0)
+
+## Web version (browser)
+
+Legend here: 🌐 desktop Chrome/Firefox/Safari · 📲 mobile Safari/Chrome
+
+- [ ] One-time: Settings → Pages → Source **GitHub Actions**, then Actions → **Web (GitHub Pages)** → Run workflow; the site opens at `https://<owner>.github.io/wallet/`
+- [ ] 🌐📲 Create and import flows end on Home; the password screen rejects < 10 chars and "Weak" passwords, and the meter and the mismatch hint read well in both themes
+- [ ] 🌐 A password manager (Chrome, 1Password, Bitwarden) offers to generate and save on "Create a password" and fills on the lock screen
+- [ ] 🌐📲 Reload / new tab / direct link to `/wallet/send` → lock screen; the correct password unlocks; 5 wrong → countdown that survives a reload
+- [ ] 🌐 Hidden tab for > 1 min (switch tabs) → locked when you come back
+- [ ] 🌐📲 Show recovery phrase / Delete wallet / Send ask for the password; a real Amoy transfer goes through
+- [ ] 📲 **QR scan with a real camera** (Send → scan): permission prompt, scanning an address QR fills the field
+- [ ] 🌐 DevTools → Application → IndexedDB → `amethyst/vault`: only `{v, iv, ct}` for the phrase/seed; Local Storage holds no phrase or password
+- [ ] 🌐 DevTools → Console: no CSP violations while using Home, Activity, Send, Receive, Settings
+- [ ] 🌐 Embedding the site in an `<iframe>` on another origin shows "doesn't run inside other websites"
+- [ ] 🌐 Safari private window: clear error message instead of a blank screen if IndexedDB is unavailable
+- [ ] 📲 Layout on a phone browser: keyboard doesn't cover the password field / Unlock button; tab bar usable

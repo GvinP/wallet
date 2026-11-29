@@ -167,6 +167,24 @@ npm start              # Metro for the installed dev client
 `EXPO_PUBLIC_*` values are inlined into the bundle — they are public API keys, never secrets.
 Test POL: https://faucet.polygon.technology (Amoy).
 
+## Web version
+
+The same app runs in the browser: **https://gvinp.github.io/wallet/** (Amoy testnet, published
+by the "Web (GitHub Pages)" workflow).
+
+- A browser has no Keychain, so the phrase and seed are **AES-GCM-encrypted in IndexedDB**. The
+  key comes from a **password** (PBKDF2-SHA256, 600k rounds), is non-extractable, and lives in
+  memory only while the wallet is unlocked. Reload or lock forgets it.
+- Hardening: CSP (`script-src 'self'`, allow-listed `connect-src`), frame-busting, no referrer,
+  persistent storage request.
+- Limits: a malicious browser extension or XSS on an unlocked page can't be defended against.
+  Treat it as a testnet demo. Details: [`docs/WEB_SECURITY.md`](docs/WEB_SECURITY.md).
+
+```bash
+npm run web          # dev server in the browser
+npm run build:web    # production export + hardening → dist/
+```
+
 ## Try it on Android
 
 Download the latest **`amethyst-<version>.apk`** from [GitHub Releases](../../releases)
@@ -210,6 +228,7 @@ Flows clear the app's data (`clearState`) — don't run them on a phone with a w
 - [`docs/DECISIONS.md`](docs/DECISIONS.md) — every deviation from the original spec and why
 - [`docs/CHECKLIST.md`](docs/CHECKLIST.md) — on-device verification checklist
 - [`docs/MOCK_USDT.md`](docs/MOCK_USDT.md) — deploying the test USDT on Amoy
+- [`docs/WEB_SECURITY.md`](docs/WEB_SECURITY.md) — security model of the browser version
 
 ## Out of scope (MVP)
 

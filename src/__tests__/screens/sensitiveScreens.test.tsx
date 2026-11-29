@@ -46,12 +46,18 @@ describe('Recovery phrase screen', () => {
     expect(screen.getAllByText('test')).toHaveLength(11);
   });
 
-  it('a grant opens the screen only once', async () => {
-    sensitiveGrants.grant('revealPhrase');
-    const first = await render(<RecoveryPhraseScreen />);
-    await first.unmount();
-    await render(<RecoveryPhraseScreen />);
-    expect(mockRedirect).toHaveBeenCalledWith('/settings');
+  it('a grant opens the screen only once (beyond the 2 s re-render window)', async () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    try {
+      sensitiveGrants.grant('revealPhrase');
+      const first = await render(<RecoveryPhraseScreen />);
+      await first.unmount();
+      now.mockReturnValue(1_002_001);
+      await render(<RecoveryPhraseScreen />);
+      expect(mockRedirect).toHaveBeenCalledWith('/settings');
+    } finally {
+      now.mockRestore();
+    }
   });
 });
 

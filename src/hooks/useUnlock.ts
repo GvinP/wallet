@@ -4,11 +4,13 @@ import { AppState } from 'react-native';
 import { authenticateWithBiometrics, PIN_LENGTH, pinManager } from '@/core/security';
 import { sessionStore, settingsStore } from '@/stores';
 
+import { credential, usesPassword, wrongCredentialText } from '@/ui/credential';
+
 import { useBiometryStatus } from './useBiometryStatus';
 
 /**
  * Lock-screen logic: auto biometric prompt (only while the app is in the foreground),
- * PIN entry with the persisted lockout, countdown while locked out.
+ * PIN (native) or password (web) entry with the persisted lockout, countdown while locked out.
  */
 export function useUnlock() {
   const biometry = useBiometryStatus();
@@ -32,9 +34,9 @@ export function useUnlock() {
   const promptBiometrics = useCallback(async () => {
     if (!biometricsUsable || !biometry) return;
     const result = await authenticateWithBiometrics('Unlock Amethyst');
-    if (result.success) sessionStore.unlock();
+    if (result.success) void sessionStore.unlock();
     else if (result.reason === 'lockout' && mounted.current) {
-      setError(`${biometry.label} is locked. Use your PIN.`);
+      setError(`${biometry.label} is locked. Use your ${credential.noun}.`);
     }
   }, [biometricsUsable, biometry]);
 
@@ -82,7 +84,7 @@ export function useUnlock() {
     try {
       const result = await pinManager.verify(value);
       if (result.status === 'ok') {
-        sessionStore.unlock();
+        void sessionStore.unlock();
         return;
       }
       if (!mounted.current) return;
@@ -91,13 +93,13 @@ export function useUnlock() {
       setLockedUntil(result.lockedUntil);
       setError(
         result.status === 'wrong' && result.lockedUntil === null
-          ? `Wrong PIN. ${result.attemptsLeft} ${result.attemptsLeft === 1 ? 'attempt' : 'attempts'} left before a temporary lock.`
+          ? wrongCredentialText(result.attemptsLeft, ' before a temporary lock')
           : null,
       );
     } catch {
       if (!mounted.current) return;
       setPinState('');
-      setError("Couldn't check the PIN. Please try again.");
+      setError(`Couldn't check the ${credential.noun}. Please try again.`);
     } finally {
       if (mounted.current) setBusy(false);
     }
@@ -106,10 +108,25 @@ export function useUnlock() {
   const setPin = (value: string) => {
     setError(null);
     setPinState(value);
-    if (value.length === PIN_LENGTH) void verify(value);
+    // A PIN submits itself on the 6th digit; a password waits for Enter / the button.
+    if (!usesPassword && value.length === PIN_LENGTH) void verify(value);
+  };
+
+  const submit = () => {
+    if (pin.length > 0 && !busy) void verify(pin);
   };
 
   const lockedFor = lockedUntil !== null ? Math.max(0, lockedUntil - now) : 0;
 
-  return { biometry, biometricsUsable, promptBiometrics, pin, setPin, error, busy, lockedFor };
+  return {
+    biometry,
+    biometricsUsable,
+    promptBiometrics,
+    pin,
+    setPin,
+    submit,
+    error,
+    busy,
+    lockedFor,
+  };
 }

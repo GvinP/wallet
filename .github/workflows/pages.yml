@@ -1,0 +1,69 @@
+name: Web (GitHub Pages)
+
+# Publishes the browser version to https://<owner>.github.io/<repo>/.
+# Runs on release tags (v*) and on demand (Actions → Web (GitHub Pages) → Run workflow).
+#
+# One-time setup: Settings → Pages → Build and deployment → Source: "GitHub Actions".
+# Optional: EXPO_PUBLIC_ETHERSCAN_KEY / EXPO_PUBLIC_COINGECKO_KEY (secrets),
+#           EXPO_PUBLIC_USDT_AMOY (variable). Like in the APK, they end up public in the bundle.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Export web build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EXPO_BASE_URL: /${{ github.event.repository.name }}
+      EXPO_PUBLIC_ETHERSCAN_KEY: ${{ secrets.EXPO_PUBLIC_ETHERSCAN_KEY }}
+      EXPO_PUBLIC_COINGECKO_KEY: ${{ secrets.EXPO_PUBLIC_COINGECKO_KEY }}
+      EXPO_PUBLIC_USDT_AMOY: ${{ vars.EXPO_PUBLIC_USDT_AMOY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typecheck · Lint · Test
+        run: |
+          npm run typecheck
+          npm run lint
+          npm test -- --ci
+
+      - name: Export (Metro, single-page app)
+        run: npx expo export --platform web --output-dir dist
+
+      - name: Harden (CSP, 404.html fallback, .nojekyll)
+        run: node scripts/web-postbuild.mjs dist
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
