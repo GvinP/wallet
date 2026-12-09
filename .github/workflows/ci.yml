@@ -29,5 +29,11 @@ jobs:
       - name: Unit & component tests (with coverage)
         run: npm run test:coverage -- --ci
 
-      - name: Expo doctor
-        run: npx expo-doctor
+      # Warning only: Expo ships SDK patch releases every few days, and each one makes
+      # expo-doctor flag the lockfile as outdated even though nothing in the repo changed.
+      # The job stays green; the annotation says when to run `npx expo install --fix`.
+      - name: Expo doctor (warning only)
+        run: |
+          if ! npx expo-doctor; then
+            echo "::warning title=Expo doctor::Dependencies differ from what the installed Expo SDK expects — run 'npx expo install --fix' (see the step log for the list)."
+          fi

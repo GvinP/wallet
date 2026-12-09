@@ -170,3 +170,10 @@ Agreed deviations from / clarifications of the original spec. Newest last.
   inlined, the same as in the APK.
 - **Playwright:** no web E2E setup in the repo on purpose. The owner will set it up themselves as
   a learning project.
+
+## CI
+
+- **`expo-doctor` is a warning, not a failure** (owner's decision, 2026-12-09). Expo publishes
+  SDK 58 patch releases every few days, and each one turned CI red on PRs that hadn't changed. The
+  step still runs and leaves a GitHub warning annotation with the fix (`npx expo install --fix`).
+  Typecheck, lint, tests, the APK build and Maestro E2E still fail the build.
