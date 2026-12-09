@@ -1,6 +1,6 @@
 import { queryClient, queryKeys } from '@/api/queryClient';
 import { getPublicClient } from '@/core/chain/clients';
-import { pinManager, vault } from '@/core/security';
+import { lockSecrets, pinManager, vault } from '@/core/security';
 
 import { OnboardingDraft } from './OnboardingDraft';
 import { PendingTxStore } from './PendingTxStore';
@@ -13,7 +13,12 @@ import { WalletStore } from './WalletStore';
 // App-wide singletons.
 export const settingsStore = new SettingsStore();
 export const walletStore = new WalletStore();
-export const sessionStore = new SessionStore({ vault, pinManager, wallet: walletStore });
+export const sessionStore = new SessionStore({
+  vault,
+  pinManager,
+  wallet: walletStore,
+  onLock: lockSecrets,
+});
 export const onboardingDraft = new OnboardingDraft();
 export type { SensitiveAction } from './SensitiveGrants';
 export const sendDraft = new SendDraft();

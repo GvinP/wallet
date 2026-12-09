@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { parseUnits } from 'viem';
 
-import WalletScreen from '@/app/(tabs)/wallet';
+import WalletScreen from '@/app/(tabs)/home';
 import { buildPortfolio } from '@/core/chain/portfolio';
 import { NETWORKS, type Network } from '@/core/chain/networks';
 import type { usePortfolio } from '@/hooks/usePortfolio';

@@ -7,6 +7,7 @@ import { generateMnemonic } from '@/core/wallet';
 import { useBiometryStatus } from '@/hooks/useBiometryStatus';
 import { onboardingDraft } from '@/stores';
 import { Button } from '@/ui/Button';
+import { usesPassword } from '@/ui/credential';
 import { Logo } from '@/ui/Logo';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
@@ -30,7 +31,11 @@ function Benefit({ icon: Icon, title, text }: { icon: LucideIcon; title: string;
 
 export default function WelcomeScreen() {
   const biometry = useBiometryStatus();
-  const securityTitle = biometry?.available ? `${biometry.label} and PIN` : 'PIN protection';
+  const securityTitle = usesPassword
+    ? 'Password protection'
+    : biometry?.available
+      ? `${biometry.label} and PIN`
+      : 'PIN protection';
 
   const create = () => {
     onboardingDraft.start('create', generateMnemonic());
@@ -58,7 +63,11 @@ export default function WelcomeScreen() {
         <Benefit
           icon={KeyRound}
           title="Your keys, your crypto"
-          text="Keys are stored only on this device"
+          text={
+            usesPassword
+              ? 'Keys are encrypted in this browser'
+              : 'Keys are stored only on this device'
+          }
         />
         <Benefit
           icon={Zap}

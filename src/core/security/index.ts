@@ -1,13 +1,12 @@
-import { expoSecureStore } from './expoSecureStore';
-import { PinManager } from './pin';
-import { Vault } from './vault';
-
+export * from './authenticator';
 export * from './biometrics';
 export * from './lockout';
+export * from './passwordStrength';
 export * from './pin';
 export * from './secureStore';
 export * from './vault';
+export { VaultLockedError } from './web/keyring';
+export { MIN_PASSWORD_LENGTH } from './web/webPassword';
 
-/** App-wide instances backed by the real SecureStore. */
-export const vault = new Vault(expoSecureStore);
-export const pinManager = new PinManager(expoSecureStore);
+/** App-wide instances: SecureStore + PIN on native, encrypted IndexedDB + password on web. */
+export { credentialKind, lockSecrets, pinManager, prepareSecureStorage, vault } from './instances';

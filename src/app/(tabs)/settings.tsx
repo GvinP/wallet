@@ -12,6 +12,7 @@ import { biometryIcon, useBiometryStatus } from '@/hooks/useBiometryStatus';
 import { sensitiveGrants, settingsStore, type SensitiveAction } from '@/stores';
 import type { ThemePreference } from '@/theme/preference';
 import { appVersion } from '@/ui/appVersion';
+import { credential, usesPassword } from '@/ui/credential';
 import { NetworkPill } from '@/ui/NetworkPill';
 import { PinPromptModal } from '@/ui/PinPromptModal';
 import { SegmentedControl } from '@/ui/SegmentedControl';
@@ -27,12 +28,12 @@ const THEME_OPTIONS = [
 const PIN_PROMPTS: Record<SensitiveAction, { title: string; subtitle: string; route: string }> = {
   revealPhrase: {
     title: 'Show recovery phrase',
-    subtitle: 'Enter your PIN to view your 12 words.',
+    subtitle: `Enter your ${credential.noun} to view your 12 words.`,
     route: '/recovery-phrase',
   },
   deleteWallet: {
     title: 'Delete wallet',
-    subtitle: 'Enter your PIN to continue.',
+    subtitle: `Enter your ${credential.noun} to continue.`,
     route: '/delete-wallet',
   },
 };
@@ -93,35 +94,48 @@ function SettingsScreen() {
       </SettingsGroup>
 
       <SettingsGroup title="Security">
-        <SettingsRow
-          icon={BioIcon}
-          title={`Unlock with ${bioLabel}`}
-          subtitle={
-            biometry && !biometry.available
-              ? 'Not set up on this device'
-              : (bioError ?? 'Also used to confirm transfers')
-          }
-          right={
-            <Switch
-              accessibilityLabel={`Unlock with ${bioLabel}`}
-              value={settingsStore.biometricsEnabled && !!biometry?.available}
-              disabled={!biometry?.available}
-              onValueChange={toggleBiometrics}
-              trackColor={{ false: theme.colors.surface2, true: theme.colors.accent }}
-              thumbColor="#FFFFFF"
-              ios_backgroundColor={theme.colors.surface2}
+        {/* Browsers have no device biometrics we could bind the vault to. */}
+        {usesPassword ? null : (
+          <>
+            <SettingsRow
+              icon={BioIcon}
+              title={`Unlock with ${bioLabel}`}
+              subtitle={
+                biometry && !biometry.available
+                  ? 'Not set up on this device'
+                  : (bioError ?? 'Also used to confirm transfers')
+              }
+              right={
+                <Switch
+                  accessibilityLabel={`Unlock with ${bioLabel}`}
+                  value={settingsStore.biometricsEnabled && !!biometry?.available}
+                  disabled={!biometry?.available}
+                  onValueChange={toggleBiometrics}
+                  trackColor={{ false: theme.colors.surface2, true: theme.colors.accent }}
+                  thumbColor="#FFFFFF"
+                  ios_backgroundColor={theme.colors.surface2}
+                />
+              }
             />
-          }
-        />
-        <SettingsDivider />
+            <SettingsDivider />
+          </>
+        )}
         <SettingsRow
           icon={KeyRound}
           title="Show recovery phrase"
-          subtitle="Requires your PIN"
+          subtitle={`Requires your ${credential.noun}`}
           onPress={() => setPinFor('revealPhrase')}
         />
         <SettingsDivider />
-        <SettingsRow icon={Lock} title="Auto-lock" subtitle="After 1 minute in the background" />
+        <SettingsRow
+          icon={Lock}
+          title="Auto-lock"
+          subtitle={
+            usesPassword
+              ? 'After 1 minute in a hidden tab, and on every reload'
+              : 'After 1 minute in the background'
+          }
+        />
       </SettingsGroup>
 
       <SettingsGroup title="Danger zone">

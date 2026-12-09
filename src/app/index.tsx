@@ -17,7 +17,7 @@ function Index() {
     case 'locked':
       return <Redirect href="/lock" />;
     case 'unlocked':
-      return <Redirect href="/wallet" />;
+      return <Redirect href="/home" />;
   }
 }
 

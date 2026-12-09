@@ -1,5 +1,4 @@
 import { Redirect, router } from 'expo-router';
-import { usePreventScreenCapture } from 'expo-screen-capture';
 import { useEffect, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
@@ -13,13 +12,14 @@ import { Header } from '@/ui/Header';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
 import { WordGrid } from '@/ui/WordGrid';
+import { useScreenCaptureGuard } from '@/hooks/useScreenCaptureGuard';
 
 /**
  * Spec §6.6 / §7: only after the PIN; screenshots blocked; hidden until "Show".
  * The phrase lives only in this component's state and is dropped on unmount.
  */
 export default function RecoveryPhraseScreen() {
-  usePreventScreenCapture();
+  useScreenCaptureGuard();
   // Consumed once on mount: navigation alone (deep link, back stack) can't open this screen.
   const [allowed] = useState(() => sensitiveGrants.consume('revealPhrase'));
   const [words, setWords] = useState<string[] | null>(null);

@@ -36,11 +36,13 @@ export class Vault {
   constructor(private readonly store: SecureKeyValueStore) {}
 
   async hasWallet(): Promise<boolean> {
+    const present = (key: string) =>
+      this.store.has ? this.store.has(key) : this.store.get(key).then((v) => v !== null);
     const [mnemonic, seed] = await Promise.all([
-      this.store.get(SECURE_KEYS.mnemonic),
-      this.store.get(SECURE_KEYS.seed),
+      present(SECURE_KEYS.mnemonic),
+      present(SECURE_KEYS.seed),
     ]);
-    return mnemonic !== null && seed !== null;
+    return mnemonic && seed;
   }
 
   /**

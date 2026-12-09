@@ -11,6 +11,7 @@ import { biometryIcon, useBiometryStatus } from '@/hooks/useBiometryStatus';
 import { usePrices } from '@/hooks/usePortfolio';
 import { sendDraft, settingsStore, walletStore } from '@/stores';
 import { Banner } from '@/ui/Banner';
+import { credential } from '@/ui/credential';
 import { Button } from '@/ui/Button';
 import { Header } from '@/ui/Header';
 import { NetworkPill } from '@/ui/NetworkPill';
@@ -137,7 +138,7 @@ function ConfirmScreen() {
       <PinPromptModal
         visible={pinVisible}
         title="Confirm transfer"
-        subtitle={`Enter your PIN to send ${amountText} ${token.symbol}`}
+        subtitle={`Enter your ${credential.noun} to send ${amountText} ${token.symbol}`}
         onSuccess={proceed}
         onCancel={() => setPinVisible(false)}
       />

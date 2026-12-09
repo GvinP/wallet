@@ -1,5 +1,4 @@
 import { Redirect, router } from 'expo-router';
-import { usePreventScreenCapture } from 'expo-screen-capture';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
@@ -10,6 +9,7 @@ import { Button } from '@/ui/Button';
 import { Header } from '@/ui/Header';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
+import { useScreenCaptureGuard } from '@/hooks/useScreenCaptureGuard';
 
 type Choice = { option: string; correct: boolean };
 
@@ -53,7 +53,7 @@ function Question({
 }
 
 export default function VerifyScreen() {
-  usePreventScreenCapture();
+  useScreenCaptureGuard();
   const [questions] = useState(() =>
     onboardingDraft.mode === 'create'
       ? createVerifyQuestions(splitMnemonic(onboardingDraft.mnemonic ?? ''))

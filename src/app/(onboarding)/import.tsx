@@ -1,6 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
-import { usePreventScreenCapture } from 'expo-screen-capture';
 import { ClipboardPaste } from 'lucide-react-native';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
@@ -13,9 +12,10 @@ import { mnemonicErrorText } from '@/ui/copy';
 import { Header } from '@/ui/Header';
 import { Screen } from '@/ui/Screen';
 import { Text } from '@/ui/Text';
+import { useScreenCaptureGuard } from '@/hooks/useScreenCaptureGuard';
 
 export default function ImportScreen() {
-  usePreventScreenCapture();
+  useScreenCaptureGuard();
   const { theme } = useUnistyles();
   const [phrase, setPhrase] = useState('');
   const [error, setError] = useState<string | null>(null);
