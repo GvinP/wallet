@@ -169,15 +169,13 @@ Test POL: https://faucet.polygon.technology (Amoy).
 
 ## Try it on Android
 
-Every push builds an installable **release APK** (arm64, JS bundled, no Metro needed) in GitHub Actions:
+Download the latest **`amethyst-<version>.apk`** from [GitHub Releases](../../releases)
+(Amoy testnet build, signed with the project's release key, SHA-256 checksum attached),
+open it on the phone and allow "Install unknown apps" for your browser / file manager.
 
-1. Repo → **Actions** → **Android APK** → the latest green run → _Artifacts_ → `amethyst-android-apk` (a zip with the `.apk`).
-2. Copy the APK to the phone, open it and allow "Install unknown apps" for your file manager / browser.
-
-Test builds include the developer helpers (crypto benchmark, "lock now"). To bake keys into the APK, add
-`EXPO_PUBLIC_ETHERSCAN_KEY` (and optionally `EXPO_PUBLIC_COINGECKO_KEY`) as repository **secrets** and
-`EXPO_PUBLIC_USDT_AMOY` as a repository **variable** (Settings → Secrets and variables → Actions).
-The APK is signed with the Expo template's debug key — fine for testing, not for distribution.
+Releases are built by CI from version tags — see [`docs/RELEASE.md`](docs/RELEASE.md).
+Test builds from the "Android APK" workflow (with developer helpers) are used for the E2E run and
+deleted afterwards; a maintainer can keep one for 3 days via _Run workflow → keep_apk_.
 
 ## Testing
 
@@ -192,7 +190,20 @@ npm run typecheck && npm run lint
 - **Money & chain:** integer USD math, fee/Max/funds rules, address & amount parsing, history normalization and merging, error classification.
 - **Screens (RNTL):** import, PIN entry, home, receive, send confirm (biometrics → PIN fallback), activity, settings, recovery phrase, delete wallet.
 - **End-to-end send pipeline** on a local chain-80002 EVM with the real MockUSDT: POL and USDT transfers, Max, on-chain failure, insufficient funds.
-- CI (GitHub Actions) runs typecheck, lint, tests with coverage and `expo-doctor` on every push.
+- **End-to-end (Maestro)** on the real release APK in an Android emulator: create (incl. reading the backup and passing the #3/#7/#11 quiz), import + MetaMask-compatible address, import errors, lock/unlock and wrong-PIN counter, receive, send validation, PIN-gated recovery phrase (deep link can't bypass it), delete wallet, "Forgot PIN?". An optional flow makes a real Amoy transfer with a funded test wallet.
+- CI (GitHub Actions) runs typecheck, lint, tests with coverage and `expo-doctor` on every push; the Android workflow builds the APK and runs the Maestro suite on an emulator.
+
+### End-to-end tests
+
+Flows live in [`.maestro/`](.maestro). Run them against a phone (USB debugging on) or an emulator:
+
+```bash
+curl -fsSL "https://get.maestro.mobile.dev" | bash      # Maestro CLI (Java 17+)
+scripts/e2e-android.sh path/to/amethyst.apk              # installs the APK and runs all flows
+E2E_FUNDED_PHRASE="…" scripts/e2e-android.sh app.apk     # + a real Amoy transfer (testnet-only phrase!)
+```
+
+Flows clear the app's data (`clearState`) — don't run them on a phone with a wallet you care about.
 
 ## Project docs
 
